@@ -768,9 +768,8 @@ class PlaylistService extends ChangeNotifier {
     final nextSongs = _collectNextSongs();
     _mode = newMode;
     await _mode.save();
-    //切到加权随机：清空周期播放计数 + 触发 7 天回归（阶段4）
+    //切到加权随机：触发 7 天回归（v1.2.2 已移除播放衰减计数）
     if (newMode == PlayMode.weightedRandom) {
-      WeightService.instance.resetDecayCounts();
       await WeightService.instance.applySevenDayRegression();
     }
     //单曲循环：保留切换前的队列排列与当前位置

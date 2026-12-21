@@ -17,22 +17,24 @@ import '../pages/playlist_detail_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../providers/library_provider.dart';
-import '../providers/theme_provider.dart';
 import '../services/audio_playback_service.dart';
 import '../services/audio_scanner_service.dart';
 import '../services/playlist_service.dart';
 import '../services/weight_service.dart';
 import '../widgets/app_background.dart';
+import '../widgets/app_volume_button.dart';
+import '../widgets/auto_marquee_text.dart';
 import '../widgets/bottom_playback_bar_widget.dart';
+import '../widgets/drawer_swipe_area.dart';
 import '../widgets/left_drawer_widget.dart';
 import '../widgets/list_info_bar.dart';
 import '../widgets/locate_current_button.dart';
 import '../widgets/play_mode_sheet.dart';
-import '../widgets/preset_color_picker.dart';
 import '../widgets/selection_action_bar.dart';
 import '../widgets/song_long_press_menu.dart';
 import '../widgets/song_selection_controller.dart';
 import '../widgets/song_sort_sheet.dart';
+import '../widgets/theme_picker_sheet.dart';
 
 /// 主页：歌曲库列表 + 导入入口 + 播放
 class HomePage extends StatefulWidget {
@@ -43,6 +45,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   /// 歌曲列表滚动控制器（v1.0 第四阶段："定位当前播放歌曲"悬浮按钮）
   final ScrollController _listController = ScrollController();
 
@@ -105,6 +109,13 @@ class _HomePageState extends State<HomePage> {
       //存储权限（Android 12 及以下）
       if (await Permission.storage.isDenied) {
         await Permission.storage.request();
+      }
+      //Android 13+ 通知权限（通知栏/锁屏媒体控制中心）
+      if (await Permission.notification.isDenied) {
+        final result = await Permission.notification.request();
+        if (result.isPermanentlyDenied && mounted) {
+          _showSnackBar('请在系统设置中允许 FangMusic 通知，才能显示通知栏/锁屏媒体控制');
+        }
       }
     } catch (e) {
       debugPrint('[home] 权限请求异常（已忽略）：$e');
@@ -267,81 +278,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// 主题选择弹窗（v1.0）：
-  /// 1. 明暗模式三选（日间/夜间/跟随系统，默认跟随系统）
-  /// 2. 系统推荐主题色（7 色圆点，当前色高亮对勾）
-  /// 3. "更多主题设置…"入口 → 设置页（自定义颜色/背景图）
-  Future<void> _showThemePicker() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) {
-        final theme = ctx.watch<ThemeProvider>();
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  '主题',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-              //明暗模式
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      icon: Icon(Icons.light_mode),
-                      label: Text('日间'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      icon: Icon(Icons.dark_mode),
-                      label: Text('夜间'),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      icon: Icon(Icons.brightness_auto),
-                      label: Text('跟随系统'),
-                    ),
-                  ],
-                  selected: {theme.themeMode},
-                  onSelectionChanged: (s) => theme.setThemeMode(s.first),
-                ),
-              ),
-              //推荐主题色（默认选项 + 11 色系两级选择）
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: PresetColorPicker(
-                  selected: theme.presetSeed,
-                  defaultSelected: theme.isDefaultPreset,
-                  onSelect: (c) => theme.setPresetSeed(c),
-                ),
-              ),
-              //更多设置入口
-              ListTile(
-                leading: Icon(
-                  Icons.tune,
-                  color: AppIconColors.of(ctx).settings,
-                ),
-                title: const Text('更多主题设置…'),
-                subtitle: const Text('自定义颜色、背景图片与遮罩浓度'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _openSettings();
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  /// 主题入口：主页/收藏页/歌单页共用同一弹窗
+  Future<void> _showThemePicker() => showThemePickerSheet(context);
 
   //==================== UI ====================
 
@@ -349,14 +287,20 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final library = context.watch<LibraryProvider>();
     final mode = context.select((PlaylistService p) => p.mode);
-    return Stack(
+    return PopScope(
+      canPop: !_selection.isSelecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selection.isSelecting) _selection.exit();
+      },
+      child: Stack(
       children: [
         //页面级背景（补充 17）：背景 + 遮罩在 Scaffold 之下，页面出现即带背景
         const AppBackground(pageKey: ThemePalette.pageKeyHome),
         Scaffold(
-      //抽屉：扫描入口由抽屉调用；drawerEdgeDragWidth 扩大为屏幕宽的 60%
-      //（v1.0 第三阶段优化：从屏幕左侧向右滑的触发区域覆盖屏幕大半）
-      drawerEdgeDragWidth: MediaQuery.sizeOf(context).width * 0.6,
+      key: _scaffoldKey,
+      //v1.2.2：关闭系统抽屉手势，改用左侧安全区自定义手势，
+      //避免底部播放栏右滑误开抽屉、并避开全面屏返回手势。
+      drawerEnableOpenDragGesture: false,
       drawer: LeftDrawerWidget(
         onScanFolder: _scanFolder,
         onThemeTap: _showThemePicker,
@@ -370,6 +314,7 @@ class _HomePageState extends State<HomePage> {
         title: const Text('Music'),
         centerTitle: true,
         actions: [
+          const AppVolumeButton(),
           //搜索（阶段5；图标色 iconSearch 可自定义）
           IconButton(
             tooltip: '搜索歌曲',
@@ -388,7 +333,10 @@ class _HomePageState extends State<HomePage> {
           multiActive: _selection.isSelecting,
         ),
       ),
-      body: Consumer<LibraryProvider>(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Consumer<LibraryProvider>(
         builder: (context, library, _) {
           if (library.isLoading) {
             return const Center(child: CircularProgressIndicator());
@@ -415,6 +363,10 @@ class _HomePageState extends State<HomePage> {
           );
         },
       ),
+          ),
+          DrawerSwipeArea(scaffoldKey: _scaffoldKey),
+        ],
+      ),
       //底部播放栏（可复用组件，全局共享播放状态）；
       //点击栏内的"播放队列"图标（Icons.playlist_play）打开播放队列页
       bottomNavigationBar: BottomPlaybackBarWidget(
@@ -424,6 +376,7 @@ class _HomePageState extends State<HomePage> {
       ),
       ),
     ],
+      ),
     );
   }
 
@@ -549,10 +502,8 @@ class _HomePageState extends State<HomePage> {
               value: selected,
               onChanged: (_) => _selection.toggle(latest.audioFilePath),
             ),
-            title: Text(
+            title: AutoMarqueeText(
               latest.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: selected ? FontWeight.bold : null,
@@ -560,6 +511,10 @@ class _HomePageState extends State<HomePage> {
             ),
             subtitle: Text(
               selected ? '已选第 $order 首' : _formatDuration(latest.duration),
+            ),
+            trailing: const IconButton(
+              onPressed: null,
+              icon: Icon(Icons.tune),
             ),
             onTap: () => _selection.toggle(latest.audioFilePath),
           );
@@ -588,15 +543,13 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(width: 8),
                   Icon(
-                    Icons.music_note,
+                    Icons.album,
                     color: isCurrent ? highlightColor : null,
                   ),
                 ],
               ),
-              title: Text(
+              title: AutoMarqueeText(
                 latest.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isCurrent ? highlightColor : null,
                   fontWeight: isCurrent ? FontWeight.bold : null,

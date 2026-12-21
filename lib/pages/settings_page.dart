@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/theme_palette.dart';
 import '../services/navigation_prefs.dart';
+import '../services/volume_key_service.dart';
 import '../widgets/app_background.dart';
 import 'background_settings_page.dart';
 import 'json_data_page.dart';
@@ -75,6 +76,66 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (v) {
               setState(() => _stayLastPage = v);
               NavigationPrefs.saveStayLastPage(v);
+            },
+          ),
+          //v1.2.2 P1：前台音量键微调
+          AnimatedBuilder(
+            animation: VolumeKeyService.instance,
+            builder: (context, _) {
+              final volume = VolumeKeyService.instance;
+              return Column(
+                children: [
+                  SwitchListTile(
+                    secondary: const Icon(Icons.volume_up_outlined),
+                    title: const Text('音量键微调'),
+                    subtitle: const Text(
+                        '仅前台生效；实际音量 ≈ 系统媒体音量 × App 音量'),
+                    value: volume.enabled,
+                    onChanged: (v) async {
+                      await volume.setEnabled(v);
+                      if (context.mounted) setState(() {});
+                    },
+                  ),
+                  if (volume.enabled) ...[
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: Text(
+                        'App 音量独立于系统媒体音量，最终输出约为两者相乘。',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.tune),
+                      title: Text(
+                          '步进 ${(volume.step * 100).toStringAsFixed(0)}%'),
+                      subtitle: Slider(
+                        value: volume.step * 100,
+                        min: 1,
+                        max: 10,
+                        divisions: 9,
+                        label: '${(volume.step * 100).toStringAsFixed(0)}%',
+                        onChanged: (v) => volume.setStep(v / 100),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.volume_down),
+                      title: Text(
+                          'App 音量 ${(volume.volume * 100).toStringAsFixed(0)}%'),
+                      subtitle: Slider(
+                        value: volume.volume * 100,
+                        min: 0,
+                        max: 100,
+                        divisions: 100,
+                        onChanged: (v) => volume.setVolume(v / 100),
+                      ),
+                      trailing: TextButton(
+                        onPressed: volume.resetVolume,
+                        child: const Text('恢复 100%'),
+                      ),
+                    ),
+                  ],
+                ],
+              );
             },
           ),
           ListTile(

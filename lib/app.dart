@@ -12,6 +12,7 @@ import 'providers/theme_provider.dart';
 import 'services/audio_playback_service.dart';
 import 'services/playlist_service.dart';
 import 'services/sleep_timer_service.dart';
+import 'widgets/volume_hud_host.dart';
 
 /// App 根组件：全局 Provider + MaterialApp
 ///
@@ -120,7 +121,9 @@ class _MusicAppState extends State<MusicApp> {
           //每个页面 Scaffold 之下挂 AppBackground（widgets/app_background.dart），
           //页面出现即带背景，切页零延迟；不再依赖全局单层的时序。
           //（同时为 v1.1"不同页面不同背景图"铺路：按页面取图即可）
-          builder: (context, child) => child ?? const SizedBox(),
+          builder: (context, child) => VolumeHudHost(
+            child: child ?? const SizedBox(),
+          ),
           //v1.0 第四阶段：默认停留页面——首帧后进入上次停留页（仅一次）
           home: Builder(
             builder: (context) {

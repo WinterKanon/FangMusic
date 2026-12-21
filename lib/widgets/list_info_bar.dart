@@ -47,6 +47,7 @@ class ListInfoBar extends StatelessWidget implements PreferredSizeWidget {
             tooltip: '播放模式',
           ),
           const SizedBox(width: 4),
+          _BarSeparator(color: secondary),
           Expanded(
             child: Text(
               '共 $songCount 首',
@@ -56,6 +57,7 @@ class ListInfoBar extends StatelessWidget implements PreferredSizeWidget {
               style: TextStyle(fontSize: 12, color: secondary),
             ),
           ),
+          _BarSeparator(color: secondary),
           _BarButton(
             icon: Icons.sort,
             label: sortLabel,
@@ -63,10 +65,11 @@ class ListInfoBar extends StatelessWidget implements PreferredSizeWidget {
             onTap: onSortTap,
             tooltip: '排序方式',
           ),
+          _BarSeparator(color: secondary),
           IconButton(
             tooltip: '多选',
             icon: Icon(
-              Icons.checklist,
+              Icons.edit,
               color: multiActive ? primary : secondary,
             ),
             onPressed: onMultiTap,
@@ -74,6 +77,22 @@ class ListInfoBar extends StatelessWidget implements PreferredSizeWidget {
           const SizedBox(width: 4),
         ],
       ),
+    );
+  }
+}
+
+class _BarSeparator extends StatelessWidget {
+  const _BarSeparator({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 18,
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      color: color.withValues(alpha: 0.28),
     );
   }
 }

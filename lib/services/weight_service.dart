@@ -33,9 +33,9 @@ class WeightService extends ChangeNotifier {
   /// 歌曲库损坏会连权重一起丢失——已独立化修复）。
   Map<String, SongWeightData> _weights = {};
 
-  /// 加权随机周期内各歌的播放次数（内存计数，不落库；
-  /// 切到加权随机模式时由 [resetDecayCounts] 清零）
-  final Map<String, int> _decayPlayCount = {};
+  /// 同一天内每首歌的“完成播放”次数（用于重复收益减半）
+  final Map<String, String> _completionDay = {};
+  final Map<String, int> _completionCount = {};
 
   //==================== 加载 ====================
 
@@ -102,7 +102,34 @@ class WeightService extends ChangeNotifier {
   /// 更新对应时间戳（增 → lastWeightIncreaseTime，减 → lastWeightDecreaseTime）
   /// → 持久化并广播
   Future<void> applyBehavior(Song song, WeightBehavior behavior) async {
+    if (behavior == WeightBehavior.completedPlaying) {
+      await applyCompletedPlay(song);
+      return;
+    }
     await _changeWeight(song, WeightConfigService.instance.deltaFor(behavior));
+  }
+
+  /// 完成播放：递减收益 + 同一天重复收益减半（v1.2.2）
+  Future<void> applyCompletedPlay(Song song) async {
+    final path = song.audioFilePath;
+    final now = DateTime.now();
+    final day = '${now.year}-${now.month}-${now.day}';
+    if (_completionDay[path] != day) {
+      _completionDay[path] = day;
+      _completionCount[path] = 0;
+    }
+    final count = (_completionCount[path] ?? 0) + 1;
+    _completionCount[path] = count;
+
+    final data = _weights[path];
+    if (data == null) return;
+    final gain = WeightConfigService.instance.completedGainFor(data.weight);
+    if (gain <= 0) return;
+    final factor = count <= 1
+        ? 1.0
+        : (count > 20 ? 0.0 : 1.0 / (1 << (count - 1)));
+    if (factor <= 0) return;
+    await _changeWeight(song, gain * factor);
   }
 
   /// 直接增减某歌权重（所有调权/衰减/回归的公共底座）
@@ -164,35 +191,13 @@ class WeightService extends ChangeNotifier {
     await _changeWeight(song, delta);
   }
 
-  //==================== 播放衰减 ====================
-
-  /// 播放衰减：加权随机模式下每次播放某歌时调用。
-  ///
-  /// 周期内第 1~4 次播放各减"超出**基准（baseWeight）**部分"的 20%，
-  /// 第 5 次起不再衰减；切到加权随机模式时 [resetDecayCounts] 清零计数。
-  Future<void> applyPlayDecay(Song song) async {
-    final count = (_decayPlayCount[song.audioFilePath] ?? 0) + 1;
-    _decayPlayCount[song.audioFilePath] = count;
-    if (count > 4) return; // 第 5 次起不再衰减
-    final data = _weights[song.audioFilePath];
-    if (data == null) return;
-    if (data.weight <= data.baseWeight) return; // 只有超出基准的部分才衰减
-    final delta = -(data.weight - data.baseWeight) * 0.2;
-    await _changeWeight(song, delta);
-  }
-
-  /// 清空周期播放计数（切到加权随机模式时调用）
-  void resetDecayCounts() {
-    _decayPlayCount.clear();
-  }
-
   //==================== 7 天回归 ====================
 
   /// 7 天回归：App 启动 / 切到加权随机时扫描全库。
   ///
   /// 目标 = 该歌的**基准权重 baseWeight**（v1.1；此前固定 100）：
-  /// - weight > base 且 7 天无**增加**（且 7 天无回归记录）→ 向 base 回归 5%
-  /// - weight < base 且 7 天无**减少**（且 7 天无回归记录）→ 向 base 回归 2%
+  /// - weight > base 且 7 天无**增加**（且 7 天无回归记录）→ 向 base 回归 2%
+  /// - weight < base 且 7 天无**减少**（且 7 天无回归记录）→ 向 base 回归 1%
   ///
   /// 目标经 clampRange 收敛到配置范围（如基准 60 不在 [200,500] 内 → 200）。
   /// 回归后更新**对应方向**的时间戳，保证 7 天观察期内不重复回归。
@@ -210,20 +215,20 @@ class WeightService extends ChangeNotifier {
       if (s.weight > target &&
           (daysSinceIncrease == null || daysSinceIncrease >= 7) &&
           (daysSinceDecrease == null || daysSinceDecrease >= 7)) {
-        // 向目标收敛 5% 差距：new = weight + (target - weight) * 0.05
+        // 向目标收敛 2% 差距（v1.2.2）
         changed = s.copyWith(
           weight: WeightConfigService.instance
-              .clampWeight(s.weight + (target - s.weight) * 0.05),
+              .clampWeight(s.weight + (target - s.weight) * 0.02),
           lastWeightDecreaseTime: now.toIso8601String(),
         );
         modified = true;
       } else if (s.weight < target &&
           (daysSinceDecrease == null || daysSinceDecrease >= 7) &&
           (daysSinceIncrease == null || daysSinceIncrease >= 7)) {
-        // 向目标收敛 2% 差距：new = weight + (target - weight) * 0.02
+        // 向目标收敛 1% 差距（v1.2.2）
         changed = s.copyWith(
           weight: WeightConfigService.instance
-              .clampWeight(s.weight + (target - s.weight) * 0.02),
+              .clampWeight(s.weight + (target - s.weight) * 0.01),
           lastWeightIncreaseTime: now.toIso8601String(),
         );
         modified = true;
@@ -249,7 +254,8 @@ class WeightService extends ChangeNotifier {
   /// 记录不存在时静默返回（删除未调过权的歌是正常场景）。
   Future<void> removeSong(String audioFilePath) async {
     final removed = _weights.remove(audioFilePath);
-    _decayPlayCount.remove(audioFilePath);
+    _completionDay.remove(audioFilePath);
+    _completionCount.remove(audioFilePath);
     if (removed != null) await _persist();
   }
 
@@ -339,6 +345,7 @@ class WeightService extends ChangeNotifier {
   @visibleForTesting
   void resetForTest() {
     _weights = {};
-    _decayPlayCount.clear();
+    _completionDay.clear();
+    _completionCount.clear();
   }
 }

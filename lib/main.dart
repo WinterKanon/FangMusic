@@ -12,6 +12,7 @@ import 'services/music_audio_handler.dart';
 import 'services/navigation_prefs.dart';
 import 'services/playback_stats_service.dart';
 import 'services/playlist_service.dart';
+import 'services/volume_key_service.dart';
 
 /// 入口
 ///
@@ -41,6 +42,7 @@ Future<void> main() async {
   //v1.2：列表展示偏好 + 播放次数统计需在首次建列表前就绪
   await ListViewPrefsService.instance.load();
   await PlaybackStatsService.instance.load();
+  await VolumeKeyService.instance.load();
   //主题预加载：恢复持久化 + 预解码背景图（首帧带图；失败不阻塞启动）
   final theme = ThemeProvider();
   await theme.load();

@@ -25,9 +25,45 @@ class ChangelogPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                 child: Text(
-                  'FangMusic 从 v0.0 到 v1.2 的更新记录',
+                  'FangMusic 从 v0.0 到 v1.3.0 的更新记录',
                   style: TextStyle(color: secondary, fontSize: 12),
                 ),
+              ),
+              const _LogEntry(
+                version: 'v1.3.0',
+                date: '2026-12-21',
+                initiallyExpanded: true,
+                items: [
+                  '新增全局双音量 HUD：右侧系统音量条 + App 音量条，显示百分比',
+                  '点击 AppBar 音量按钮显示/隐藏音量条，触摸其他区域也可关闭',
+                  '开启音量键微调时，物理音量键调 App 音量并显示双音量条',
+                  '关闭音量键微调时保持系统音量行为，不显示 App 音量条',
+                  '音量条使用当前 App 主题色，支持直接拖动调节',
+                  '音量 HUD 不阻塞其他区域操作',
+                  '音量 HUD 上下延伸，颜色与主题色统一，样式改为线 + 环形圆点',
+                  '更新日志改为折叠列表，仅最新版本默认展开',
+                  '底部播放栏歌名先停顿再滚动；歌曲列表长歌名也支持滚动',
+                  'AppBar 音量图标改为 volume_up；歌曲列表左侧改为 album',
+                  '列表信息栏增加竖线分隔，多选按钮改为编辑图标',
+                  '编辑模式每首歌右侧显示 tune；系统返回可退出多选',
+                  'Android 13+ 请求通知权限；通知控制恢复标准停止按钮以兼容小米媒体控制中心',
+                  '通知栏/锁屏媒体控制中心已恢复；关闭按钮改 X 并右移方案暂缓（会导致 HyperOS 不显示控制中心）',
+                ],
+              ),
+              const _LogEntry(
+                version: 'v1.2.2',
+                date: '2026-11-25',
+                items: [
+                  '关于页新增支持的音频格式说明',
+                  '新增前台音量键微调：按百分比调整 App 音量，可在设置开关/步进',
+                  '主页/收藏/歌单 appbar 新增音符按钮，顶部快捷调节 App 音量',
+                  '收藏页/歌单页新增搜索入口占位；歌单添加按钮改为加号',
+                  '抽屉右滑触发区扩大至屏幕 75%，避开底栏与系统返回手势',
+                  '底部播放栏增高，扩大进度条上下触摸范围',
+                  '收藏页/歌单页抽屉可直接调整主题色',
+                  '权重模型调整：完成播放递减收益、同日重复减半、7 天回归降至 2%/1%',
+                  '修复自动切歌后通知栏/锁屏进度异常的潜在时序问题',
+                ],
               ),
               const _LogEntry(
                 version: 'v1.2.1',
@@ -150,37 +186,54 @@ class ChangelogPage extends StatelessWidget {
 
 /// 更新日志条目：版本 + 日期 + 功能列表
 class _LogEntry extends StatelessWidget {
-  const _LogEntry({required this.version, required this.date, required this.items});
+  const _LogEntry({
+    required this.version,
+    required this.date,
+    required this.items,
+    this.initiallyExpanded = false,
+  });
 
   final String version;
   final String date;
   final List<String> items;
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final outline = Theme.of(context).colorScheme.outlineVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: outline),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          title: Row(
             children: [
               Text(
-                version,
+                '$version 更新日志',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(width: 8),
               Text(date, style: TextStyle(color: secondary, fontSize: 12)),
             ],
           ),
-          const SizedBox(height: 4),
-          for (final item in items)
-            Padding(
-              padding: const EdgeInsets.only(left: 8, top: 2),
-              child: Text('· $item', style: TextStyle(color: secondary, height: 1.5)),
-            ),
-        ],
+          children: [
+            for (final item in items)
+              Padding(
+                padding: const EdgeInsets.only(left: 4, top: 4),
+                child: Text('· ${item.trim()}',
+                    style: TextStyle(color: secondary, height: 1.5)),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -27,14 +27,14 @@ import '../models/weight_behavior.dart';
 class WeightConfigService {
   //==================== 默认值（docs/02 定稿 + v1.0 新增）====================
 
-  static const double manualClickDefault = 30;
-  static const double favoriteDefault = 200;
-  static const double addNextDefault = 20;
-  static const double searchPlayDefault = 15;
-  static const double repeatOneDefault = 8;
-  static const double quickSkipDefault = -25;
-  static const double completedPlayingDefault = 8;
-  static const double unfavoriteDefault = -150;
+  static const double manualClickDefault = 15;
+  static const double favoriteDefault = 80;
+  static const double addNextDefault = 10;
+  static const double searchPlayDefault = 8;
+  static const double repeatOneDefault = 4;
+  static const double quickSkipDefault = -20;
+  static const double completedPlayingDefault = 12;
+  static const double unfavoriteDefault = -80;
 
   /// 权重范围默认值（v1.0 第二阶段）
   static const double minWeightDefault = 20;
@@ -123,6 +123,19 @@ class WeightConfigService {
       case WeightBehavior.unfavorite:
         return _unfavorite;
     }
+  }
+
+  /// 完成播放的递减收益（v1.2.2）
+  ///
+  /// - 权重 ≤ 50% 上限：完整收益（默认 +12）
+  /// - 50%～80%：线性降到 0
+  /// - ≥ 80%：0（软上限，当前上限 500 → 400）
+  double completedGainFor(double weight) {
+    final start = _maxWeight * 0.5;
+    final ceiling = _maxWeight * 0.8;
+    if (weight >= ceiling) return 0;
+    if (weight <= start) return _completedPlaying;
+    return _completedPlaying * (ceiling - weight) / (ceiling - start);
   }
 
   //==================== 权重范围工具 ====================

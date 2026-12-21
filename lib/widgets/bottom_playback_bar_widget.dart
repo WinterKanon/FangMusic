@@ -50,7 +50,7 @@ class _BottomPlaybackBarWidgetState extends State<BottomPlaybackBarWidget> {
         .toDouble();
 
     return Container(
-      height: 100,
+      height: 108,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         //surfaceContainer = 底部播放栏自定义颜色（palette.bottomBar）；
@@ -106,6 +106,7 @@ class _BottomPlaybackBarWidgetState extends State<BottomPlaybackBarWidget> {
                                       scrollAxis: Axis.horizontal,
                                       blankSpace: 40,
                                       velocity: 30,
+                                      startAfter: const Duration(seconds: 2),
                                       pauseAfterRound:
                                           const Duration(seconds: 2),
                                       startPadding: 8,
@@ -162,7 +163,7 @@ class _BottomPlaybackBarWidgetState extends State<BottomPlaybackBarWidget> {
                 ),
                 //第二行：当前时间 + 进度条 + 总时长
                 Expanded(
-                  flex: 1,
+                  flex: 2,
                   child: Row(
                     children: [
                       Text(
@@ -182,6 +183,10 @@ class _BottomPlaybackBarWidgetState extends State<BottomPlaybackBarWidget> {
                             //圆形进度点调小（默认 10 → 6）
                             thumbShape: const RoundSliderThumbShape(
                               enabledThumbRadius: 6,
+                            ),
+                            //扩大进度条上下触摸反馈范围（v1.2.2）
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 18,
                             ),
                             //进度条变细（默认 4 → 2）
                             trackHeight: 2,

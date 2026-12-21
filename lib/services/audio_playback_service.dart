@@ -178,6 +178,9 @@ class AudioPlaybackService extends ChangeNotifier {
   /// v1.2 倍速播放（切换歌曲/换源后保持）
   double _playbackSpeed = 1.0;
 
+  /// v1.2.2 音量键微调的 App 内部音量（0–1，乘在系统音量上）
+  double _appVolume = 1.0;
+
   /// v1.2 睡眠定时“播完当前歌”的精确结束计时器
   Timer? _sleepEndTimer;
 
@@ -185,6 +188,7 @@ class AudioPlaybackService extends ChangeNotifier {
   List<MediaItem> _mediaQueue = [];
   bool _notificationQueueDirty = true;
   MusicAudioHandler? _boundHandler;
+  Timer? _notificationRefreshTimer;
 
   /// 模式切换串行链：快速连续切换时按调用顺序执行换源。
   Future<void> _modeSwitchChain = Future<void>.value();
@@ -196,10 +200,19 @@ class AudioPlaybackService extends ChangeNotifier {
   Duration get position => _position;
   Duration get duration => _duration;
   double get playbackSpeed => _playbackSpeed;
+  double get appVolume => _appVolume;
+
+  /// 设置 App 内部音量；两个播放器都同步，切换/预加载后保持一致。
+  void setAppVolume(double value) {
+    _appVolume = value.clamp(0.0, 1.0);
+    unawaited(_playerA.setVolume(_appVolume));
+    unawaited(_playerB.setVolume(_appVolume));
+  }
 
   /// 绑定/切换当前出声的播放器：取消旧监听、监听新播放器的状态流。
   /// 双播放器交换后调用，保证 UI/权重/通知只跟随当前主播放器。
   void _bindPlayer(AudioPlayer player) {
+    unawaited(player.setVolume(_appVolume));
     for (final sub in _playerSubs) {
       unawaited(sub.cancel());
     }
@@ -234,6 +247,7 @@ class AudioPlaybackService extends ChangeNotifier {
         _position = Duration.zero;
         notifyListeners();
         _onSongCompleted();
+        _scheduleNotificationRefresh();
       }
       _publishNotificationState();
     }));
@@ -319,6 +333,15 @@ class AudioPlaybackService extends ChangeNotifier {
     handler.playbackState.add(_buildPlaybackState());
   }
 
+  /// 切歌后延迟再推一次通知状态：新音源 ready 前可能先收到旧歌的
+  /// completed/position 事件，只推一次会留下“已播完”的锁屏状态。
+  void _scheduleNotificationRefresh() {
+    _notificationRefreshTimer?.cancel();
+    _notificationRefreshTimer = Timer(const Duration(milliseconds: 450), () {
+      _publishNotificationState();
+    });
+  }
+
   PlaybackState _buildPlaybackState() {
     final processing = _player.processingState;
     final playing = _player.playing;
@@ -328,6 +351,7 @@ class AudioPlaybackService extends ChangeNotifier {
     final hasSong = _currentSong != null && _mediaQueue.isNotEmpty;
     final hasPrev = hasSong;
     final hasNext = hasSong;
+    //兼容小米 HyperOS 媒体控制中心：恢复标准 stop 动作与原按钮顺序。
     final controls = [
       if (hasPrev) MediaControl.skipToPrevious,
       playing ? MediaControl.pause : MediaControl.play,
@@ -475,6 +499,7 @@ class AudioPlaybackService extends ChangeNotifier {
       _pool = pool;
       _rebuildMediaQueue();
       _currentSong = song;
+      _position = initialPosition ?? Duration.zero;
       _markNewPlaySession();
       _songStartTime = DateTime.now();
       //记录"当前播放器池是按哪个模式构建的"：onModeChanged 据此判断
@@ -489,6 +514,7 @@ class AudioPlaybackService extends ChangeNotifier {
       );
       //v1.2：新音源加载后恢复当前倍速
       await _player.setSpeed(_playbackSpeed);
+      await _player.setVolume(_appVolume);
       //模式切换等场景：重建后**先 seek 到原进度再播放**——
       //play() 之前 seek 才可靠（播放中 seek 可能因音源刚加载被重置），
       //保证"切模式不从头重播"（v1.0 第四阶段优化 1）
@@ -505,10 +531,7 @@ class AudioPlaybackService extends ChangeNotifier {
       _persistCurrentSong(song);
       _startPlayer(_player);
       _publishNotificationState();
-      //② 加权随机模式下：播放衰减（周期内第 1~4 次减超出部分的 20%）
-      if (PlaylistService.instance.mode == PlayMode.weightedRandom) {
-        WeightService.instance.applyPlayDecay(song);
-      }
+      _scheduleNotificationRefresh();
       return true;
     } catch (e) {
       //文件路径失效/权限不足等异常：不改 _currentSong，返回失败
@@ -637,10 +660,14 @@ class AudioPlaybackService extends ChangeNotifier {
     final prev = _currentSong;
     final prevStart = _songStartTime;
     _currentSong = song;
+    //切歌瞬间把通知位置归零，避免锁屏继续显示上一首的结尾进度。
+    _position = Duration.zero;
+    _isPlaying = _player.playing;
     _markNewPlaySession();
     _songStartTime = DateTime.now();
     notifyListeners();
     _schedulePlayCount();
+    _scheduleNotificationRefresh();
     //同步播放队列游标（**所有模式统一按路径定位、只移游标，不重建批次**）：
     //同歌（当前歌没变）也需要跟随：通知/池内切到**同歌不同副本**
     //（随机批次重复歌、顺序模式"添加下一首"重复插入）时游标应移到
@@ -675,10 +702,6 @@ class AudioPlaybackService extends ChangeNotifier {
         //10 秒内被切走：快切扣权
         WeightService.instance.applyBehavior(prev, WeightBehavior.quickSkip);
       }
-    }
-    //加权随机模式：播放衰减
-    if (PlaylistService.instance.mode == PlayMode.weightedRandom) {
-      WeightService.instance.applyPlayDecay(song);
     }
     _persistCurrentSong(song);
   }
@@ -1219,6 +1242,7 @@ class AudioPlaybackService extends ChangeNotifier {
     if (noisySub != null) unawaited(noisySub.cancel());
     _playCountTimer?.cancel();
     _sleepEndTimer?.cancel();
+    _notificationRefreshTimer?.cancel();
     SleepTimerService.instance.removeListener(_onSleepTimerChanged);
     unawaited(_playerA.dispose());
     unawaited(_playerB.dispose());

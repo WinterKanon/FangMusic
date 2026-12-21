@@ -48,7 +48,7 @@ class AboutPage extends StatelessWidget {
               const SizedBox(height: 4),
               Center(
                 child: Text(
-                  'v1.2.1 · 本地音乐播放器',
+                  'v1.3.0 · 本地音乐播放器',
                   style: TextStyle(color: secondary, fontSize: 13),
                 ),
               ),
@@ -78,6 +78,12 @@ class AboutPage extends StatelessWidget {
                 '基于 Flutter 框架构建，本项目的产品设计、功能测试与验收由作者完成，'
                 'AI 作为辅助参与编码、调试与文档整理。',
                 secondary: secondary,
+              ),
+              const SizedBox(height: 8),
+              _Paragraph(
+                "支持的音频格式为：'.mp3','.wav','.flac','.m4a','.aac','.ogg','.opus','.wma','.amr'",
+                secondary: secondary,
+                fontSize: 12,
               ),
 
               const SizedBox(height: 8),
@@ -128,7 +134,7 @@ class AboutPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.history),
                 title: const Text('更新日志'),
-                subtitle: const Text('从 v0.0 到 v1.2 的更新记录'),
+                subtitle: const Text('从 v0.0 到 v1.3.0 的更新记录'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ChangelogPage()),
@@ -176,7 +182,7 @@ class AboutPage extends StatelessWidget {
                 onTap: () => showLicensePage(
                   context: context,
                   applicationName: 'FangMusic',
-                  applicationVersion: '1.2.1+4',
+                  applicationVersion: '1.3.0+6',
                   applicationLegalese: 'Copyright 2026 方始\n'
                       'PolyForm Noncommercial 1.0.0',
                 ),

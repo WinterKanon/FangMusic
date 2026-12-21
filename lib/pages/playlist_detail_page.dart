@@ -19,7 +19,10 @@ import '../services/song_sorter.dart';
 import '../services/weight_service.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_notice.dart';
+import '../widgets/auto_marquee_text.dart';
+import '../widgets/app_volume_button.dart';
 import '../widgets/bottom_playback_bar_widget.dart';
+import '../widgets/drawer_swipe_area.dart';
 import '../widgets/left_drawer_widget.dart';
 import '../widgets/list_info_bar.dart';
 import '../widgets/locate_current_button.dart';
@@ -28,6 +31,7 @@ import '../widgets/selection_action_bar.dart';
 import '../widgets/song_long_press_menu.dart';
 import '../widgets/song_selection_controller.dart';
 import '../widgets/song_sort_sheet.dart';
+import '../widgets/theme_picker_sheet.dart';
 import 'about_page.dart';
 import 'favorites_page.dart';
 import 'home_play_tasks_page.dart';
@@ -52,6 +56,8 @@ class PlaylistDetailPage extends StatefulWidget {
 }
 
 class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   /// 歌曲列表滚动控制器（v1.0 第四阶段："定位当前播放歌曲"悬浮按钮）
   final ScrollController _listController = ScrollController();
 
@@ -169,7 +175,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   Widget _buildDrawer(BuildContext context) {
     return LeftDrawerWidget(
       onScanFolder: () => _showDrawerHint(context, '请返回主页后，通过左上角菜单选择音乐文件夹'),
-      onThemeTap: () => _showDrawerHint(context, '请返回主页后，通过左上角菜单设置主题色'),
+      onThemeTap: () => showThemePickerSheet(context),
       onFavoritesTap: () => _pushPage(context, const FavoritesPage()),
       onSettingsTap: () => _pushPage(context, const SettingsPage()),
       onAboutTap: () => _pushPage(context, const AboutPage()),
@@ -256,13 +262,19 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         if (byPath[p] != null) byPath[p]!,
     ];
 
-    return Stack(
+    return PopScope(
+      canPop: !_selection.isSelecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selection.isSelecting) _selection.exit();
+      },
+      child: Stack(
       children: [
         //页面级背景（补充 17 规范）：背景 + 遮罩在 Scaffold 之下
         AppBackground(playlistId: widget.playlistId),
         Scaffold(
-          //v1.0 第四阶段：右滑打开抽屉（与主页一致：左边缘 60% 屏宽触发区域）
-          drawerEdgeDragWidth: MediaQuery.sizeOf(context).width * 0.6,
+          key: _scaffoldKey,
+          //v1.2.2：自定义左侧安全区手势，避开底部播放栏与系统返回手势
+          drawerEnableOpenDragGesture: false,
           drawer: _buildDrawer(context),
           appBar: AppBar(
             //显式返回按钮：有 drawer 时避免 AppBar 自动变成"开抽屉"菜单按钮
@@ -277,8 +289,18 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
             actions: [
               IconButton(
                 tooltip: '批量加入歌单',
-                icon: const Icon(Icons.playlist_add_check),
+                icon: const Icon(Icons.add),
                 onPressed: () => _openBatchAdd(playlist.id),
+              ),
+              const AppVolumeButton(),
+              IconButton(
+                tooltip: '搜索歌单',
+                icon: const Icon(Icons.search),
+                onPressed: () => showAppNotice(
+                  context,
+                  '歌单搜索将在后续版本开放',
+                  duration: const Duration(seconds: 2),
+                ),
               ),
             ],
             bottom: ListInfoBar(
@@ -293,7 +315,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
               multiActive: _selection.isSelecting,
             ),
           ),
-          body: Column(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: Column(
             children: [
               Expanded(
                 child: songs.isEmpty
@@ -353,6 +378,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                 ),
             ],
           ),
+              ),
+              DrawerSwipeArea(scaffoldKey: _scaffoldKey),
+            ],
+          ),
           //复用底部播放栏（全局播放状态）；播放队列图标 → 播放队列页
           bottomNavigationBar: BottomPlaybackBarWidget(
             onPlayTasksTap: () => Navigator.of(context).push(
@@ -361,6 +390,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -404,10 +434,8 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
               value: selected,
               onChanged: (_) => _selection.toggle(song.audioFilePath),
             ),
-            title: Text(
+            title: AutoMarqueeText(
               song.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: selected ? FontWeight.bold : null,
@@ -416,6 +444,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
             subtitle: Text(selected
                 ? '已选第 $order 首'
                 : _formatDuration(song.duration)),
+            trailing: const IconButton(
+              onPressed: null,
+              icon: Icon(Icons.tune),
+            ),
             onTap: () => _selection.toggle(song.audioFilePath),
           );
         }
@@ -434,13 +466,11 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.music_note, color: isCurrent ? highlightColor : null),
+              Icon(Icons.album, color: isCurrent ? highlightColor : null),
             ],
           ),
-          title: Text(
+          title: AutoMarqueeText(
             song.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: isCurrent ? highlightColor : null,
               fontWeight: isCurrent ? FontWeight.bold : null,

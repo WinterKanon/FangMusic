@@ -25,10 +25,16 @@ void main() {
 
     //app 介绍 + 数据隐私/致谢（v1.1 新增）
     expect(find.text('FangMusic'), findsOneWidget);
-    expect(find.text('v1.2.1 · 本地音乐播放器'), findsOneWidget);
+    expect(find.text('v1.3.0 · 本地音乐播放器'), findsOneWidget);
     expect(find.textContaining('方始'), findsOneWidget);
     expect(find.text('数据隐私'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('致谢'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('致谢'), findsOneWidget);
+    expect(find.textContaining('支持的音频格式为'), findsOneWidget);
     //更新日志/使用介绍入口在下方：滚动后可见（ListView 懒加载）
     await tester.scrollUntilVisible(
       find.text('更新日志'),
@@ -36,6 +42,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('更新日志'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('使用介绍'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('使用介绍'), findsOneWidget);
     //支持与反馈在列表底部
     await tester.scrollUntilVisible(

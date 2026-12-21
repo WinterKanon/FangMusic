@@ -11,6 +11,7 @@ import '../services/audio_playback_service.dart';
 import '../services/playlist_service.dart';
 import '../services/weight_service.dart';
 import '../widgets/app_background.dart';
+import '../widgets/auto_marquee_text.dart';
 import '../widgets/bottom_playback_bar_widget.dart';
 import '../widgets/song_long_press_menu.dart';
 import 'home_play_tasks_page.dart';
@@ -142,13 +143,11 @@ class _SearchPageState extends State<SearchPage> {
         final highlight = StatusColors.of(context).currentHighlight;
         return ListTile(
           leading: Icon(
-            Icons.music_note,
+            Icons.album,
             color: isCurrent ? highlight : null,
           ),
-          title: Text(
+          title: AutoMarqueeText(
             song.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: isCurrent ? highlight : null,
               fontWeight: isCurrent ? FontWeight.bold : null,

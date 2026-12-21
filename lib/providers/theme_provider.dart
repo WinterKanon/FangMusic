@@ -236,6 +236,17 @@ class ThemeProvider extends ChangeNotifier {
     return seedColor(isDark).computeLuminance() > 0.5 ? Colors.black : Colors.white;
   }
 
+  /// 音量 HUD 主题色（v1.3.0 优化）：
+  /// - 自定义"强调与图标 → 主题色"时优先；
+  /// - 系统推荐主题色为"默认"时：日间黑 / 夜间白；
+  /// - 其余推荐主题色使用推荐色本身。
+  Color volumeHudColor(bool isDark) {
+    final custom = _palette.colorOf(PaletteItem.accent);
+    if (custom != null) return Color(custom);
+    if (_defaultPreset) return isDark ? Colors.white : Colors.black;
+    return _presetSeed;
+  }
+
   /// 一键恢复**"设置 → 主题颜色"页全部默认设置**（v1.0 第四阶段，
   /// 用户 2026-10-27 调整：只恢复主题颜色页，不涉及背景图片页）：
   /// 明暗模式 → 跟随系统；系统推荐主题色 → 默认（经典紫）；全部自定义
