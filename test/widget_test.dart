@@ -25,7 +25,7 @@ void main() {
 
     //app 介绍 + 数据隐私/致谢（v1.1 新增）
     expect(find.text('FangMusic'), findsOneWidget);
-    expect(find.text('v1.3.0 · 本地音乐播放器'), findsOneWidget);
+    expect(find.text('v2.0.0 · 本地音乐播放器'), findsOneWidget);
     expect(find.textContaining('方始'), findsOneWidget);
     expect(find.text('数据隐私'), findsOneWidget);
     await tester.scrollUntilVisible(

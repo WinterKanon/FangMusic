@@ -149,109 +149,117 @@ class ThemeSettingsPage extends StatelessWidget {
         //页面级背景（补充 17）：背景 + 遮罩在 Scaffold 之下，页面出现即带背景
         const AppBackground(pageKey: ThemePalette.pageKeySettingsPages),
         Scaffold(
-      appBar: AppBar(title: const Text('主题颜色'), centerTitle: true),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text('明暗模式'),
-          ),
-          SegmentedButton<ThemeMode>(
-            segments: const [
-              ButtonSegment(
-                  value: ThemeMode.light,
-                  icon: Icon(Icons.light_mode),
-                  label: Text('日间')),
-              ButtonSegment(
-                  value: ThemeMode.dark,
-                  icon: Icon(Icons.dark_mode),
-                  label: Text('夜间')),
-              ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: Icon(Icons.brightness_auto),
-                  label: Text('跟随系统')),
-            ],
-            selected: {theme.themeMode},
-            onSelectionChanged: (s) => theme.setThemeMode(s.first),
-          ),
-          const SizedBox(height: 16),
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text('系统推荐主题色（点击色系展开具体颜色）'),
-          ),
-          //推荐主题色：默认（经典）选项 + 11 色系两级选择
-          PresetColorPicker(
-            selected: theme.presetSeed,
-            defaultSelected: theme.isDefaultPreset,
-            onSelect: (c) => theme.setPresetSeed(c),
-          ),
-          const SizedBox(height: 16),
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text('自定义颜色（点击色块修改，可单独恢复）'),
-          ),
-          //分组渲染（组间用分割线分区，减少密集感）：
-          //背景与文字 / 强调与图标（图标逐项可自定义）/ 状态色 / 栏与弹窗
-          for (final group in _groups) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 2),
-              child: Text(
-                group.title,
-                style: Theme.of(context).textTheme.titleSmall,
+          appBar: AppBar(title: const Text('主题颜色'), centerTitle: true),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text('明暗模式'),
               ),
-            ),
-            for (final item in group.items)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(itemLabels[item] ?? item.name),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GestureDetector(
-                      onTap: () => _showColorPicker(context, theme, item),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: _currentColor(context, theme, item),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: Theme.of(context).colorScheme.outline),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      iconSize: 18,
-                      tooltip: '恢复默认',
-                      icon: const Icon(Icons.refresh),
-                      onPressed: theme.palette.colorOf(item) == null
-                          ? null
-                          : () => theme.clearColor(item),
-                    ),
-                  ],
+              SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    icon: Icon(Icons.light_mode),
+                    label: Text('日间'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    icon: Icon(Icons.dark_mode),
+                    label: Text('夜间'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: Icon(Icons.brightness_auto),
+                    label: Text('跟随系统'),
+                  ),
+                ],
+                selected: {theme.themeMode},
+                onSelectionChanged: (s) => theme.setThemeMode(s.first),
+              ),
+              const SizedBox(height: 16),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text('系统推荐主题色（点击色系展开具体颜色）'),
+              ),
+              //推荐主题色：默认（经典）选项 + 11 色系两级选择
+              PresetColorPicker(
+                selected: theme.presetSeed,
+                defaultSelected: theme.isDefaultPreset,
+                onSelect: (c) => theme.setPresetSeed(c),
+              ),
+              const SizedBox(height: 16),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text('自定义颜色（点击色块修改，可单独恢复）'),
+              ),
+              //分组渲染（组间用分割线分区，减少密集感）：
+              //背景与文字 / 强调与图标（图标逐项可自定义）/ 状态色 / 栏与弹窗
+              for (final group in _groups) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 2),
+                  child: Text(
+                    group.title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                 ),
+                for (final item in group.items)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(itemLabels[item] ?? item.name),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GestureDetector(
+                          onTap: () => _showColorPicker(context, theme, item),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: _currentColor(context, theme, item),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.outline,
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          iconSize: 18,
+                          tooltip: '恢复默认',
+                          icon: const Icon(Icons.refresh),
+                          onPressed: theme.palette.colorOf(item) == null
+                              ? null
+                              : () => theme.clearColor(item),
+                        ),
+                      ],
+                    ),
+                  ),
+                const Divider(),
+              ],
+              const SizedBox(height: 8),
+              //v1.0 第四阶段：一键恢复主题页全部默认设置（明暗模式/主题色/
+              //全部自定义颜色/各遮罩浓度；背景图片路径不清除）
+              OutlinedButton.icon(
+                icon: const Icon(Icons.restore),
+                label: const Text('恢复默认设置'),
+                onPressed: () => _confirmReset(context, theme),
               ),
-            const Divider(),
-          ],
-          const SizedBox(height: 8),
-          //v1.0 第四阶段：一键恢复主题页全部默认设置（明暗模式/主题色/
-          //全部自定义颜色/各遮罩浓度；背景图片路径不清除）
-          OutlinedButton.icon(
-            icon: const Icon(Icons.restore),
-            label: const Text('恢复默认设置'),
-            onPressed: () => _confirmReset(context, theme),
+            ],
           ),
-        ],
-      ),
-      ),
-    ],
+        ),
+      ],
     );
   }
 
   /// 取当前实际颜色（自定义 ?? 明暗默认）
-  Color _currentColor(BuildContext context, ThemeProvider theme, PaletteItem item) {
+  Color _currentColor(
+    BuildContext context,
+    ThemeProvider theme,
+    PaletteItem item,
+  ) {
     final custom = theme.palette.colorOf(item);
     if (custom != null) return Color(custom);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -341,11 +349,13 @@ class ThemeSettingsPage extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('恢复默认设置'),
-        content: const Text('将恢复"主题颜色"页的全部默认设置：\n'
-            '· 明暗模式 → 跟随系统\n'
-            '· 系统推荐主题色 → 默认（经典紫）\n'
-            '· 全部自定义颜色 → 清除\n\n'
-            '背景图片页的遮罩浓度与背景图片路径保持不变。确定恢复吗？'),
+        content: const Text(
+          '将恢复"主题颜色"页的全部默认设置：\n'
+          '· 明暗模式 → 跟随系统\n'
+          '· 系统推荐主题色 → 默认（经典紫）\n'
+          '· 全部自定义颜色 → 清除\n\n'
+          '背景图片页的遮罩浓度与背景图片路径保持不变。确定恢复吗？',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -369,22 +379,25 @@ class ThemeSettingsPage extends StatelessWidget {
   /// 3. **自定义调色**：色相/饱和度/亮度三滑杆自由调色 + 实时预览，确定后使用
   /// isScrollControlled = 固定高度弹窗 + 右侧滚动指示条（内容长时可滑动查看全部）
   Future<void> _showColorPicker(
-      BuildContext context, ThemeProvider theme, PaletteItem item) {
+    BuildContext context,
+    ThemeProvider theme,
+    PaletteItem item,
+  ) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => _ColorPickerSheet(
+      builder: (ctx) => ColorPickerSheet(
         title: '选择${itemLabels[item] ?? item.name}颜色',
         onPick: (c) => theme.setColor(item, c),
         //v1.0 第四阶段：把"系统推荐主题色"全部色系并入弹窗（相同色值
         //去重、推荐色名优先；常用色补充未覆盖的颜色）
-        presets: _mergedPresetColors(),
+        presets: mergedPresetColors(),
       ),
     );
   }
 
   /// 推荐色系 + 常用色合并（按色值去重，推荐色系优先展示）
-  static List<({Color color, String name})> _mergedPresetColors() {
+  static List<({Color color, String name})> mergedPresetColors() {
     final seen = <int>{};
     final merged = <({Color color, String name})>[];
     for (final g in ThemeProvider.presetGroups) {
@@ -404,8 +417,9 @@ class ThemeSettingsPage extends StatelessWidget {
 /// 2. **常用颜色**（预设色网格，带色名）
 /// 3. **自定义调色**（色相/饱和度/亮度滑杆 + 实时预览）
 /// 固定高度 + 右侧滚动指示条（内容超出时上滑查看全部）
-class _ColorPickerSheet extends StatefulWidget {
-  const _ColorPickerSheet({
+class ColorPickerSheet extends StatefulWidget {
+  const ColorPickerSheet({
+    super.key,
     required this.title,
     required this.onPick,
     required this.presets,
@@ -420,10 +434,10 @@ class _ColorPickerSheet extends StatefulWidget {
   final List<({Color color, String name})> presets;
 
   @override
-  State<_ColorPickerSheet> createState() => _ColorPickerSheetState();
+  State<ColorPickerSheet> createState() => _ColorPickerSheetState();
 }
 
-class _ColorPickerSheetState extends State<_ColorPickerSheet> {
+class _ColorPickerSheetState extends State<ColorPickerSheet> {
   //自由调色盘 HSV 状态（默认紫色起始）
   double _hue = 260;
   double _saturation = 0.80;
@@ -505,8 +519,10 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(
                 widget.title,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             Expanded(
@@ -525,7 +541,9 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
                           const Text(
                             '选择颜色（推荐色系 + 常用色）',
                             style: TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w600),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Wrap(
@@ -541,7 +559,9 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
                           const Text(
                             '自定义调色',
                             style: TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w600),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           //色相滑杆（0~360）
@@ -558,8 +578,10 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
                               ),
                               SizedBox(
                                 width: 40,
-                                child: Text('${_hue.round()}°',
-                                    textAlign: TextAlign.right),
+                                child: Text(
+                                  '${_hue.round()}°',
+                                  textAlign: TextAlign.right,
+                                ),
                               ),
                             ],
                           ),
@@ -578,8 +600,10 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
                               ),
                               SizedBox(
                                 width: 40,
-                                child: Text('${(_saturation * 100).round()}%',
-                                    textAlign: TextAlign.right),
+                                child: Text(
+                                  '${(_saturation * 100).round()}%',
+                                  textAlign: TextAlign.right,
+                                ),
                               ),
                             ],
                           ),
@@ -597,8 +621,10 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
                               ),
                               SizedBox(
                                 width: 40,
-                                child: Text('${(_value * 100).round()}%',
-                                    textAlign: TextAlign.right),
+                                child: Text(
+                                  '${(_value * 100).round()}%',
+                                  textAlign: TextAlign.right,
+                                ),
                               ),
                             ],
                           ),
@@ -612,9 +638,10 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
                                   color: _previewColor,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .outline),
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.outline,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 16),
@@ -664,7 +691,9 @@ class _ColorPickerSheetState extends State<_ColorPickerSheet> {
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),

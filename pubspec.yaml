@@ -1,5 +1,5 @@
 name: fs_music_app
-description: "本地音乐播放器（Android）：核心特色为加权随机播放，支持本地导入、播放模式、播放队列。"
+description: "本地音乐播放器（Android）：加权随机播放、歌词显示与字体设置。"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.3.0+6
+version: 2.0.0+7
 
 environment:
   sdk: ^3.11.0-56.0.dev
@@ -52,6 +52,8 @@ dependencies:
   marquee: ^2.2.3
   #路径处理
   path: ^1.9.0
+  #歌词私有文件名使用音频路径的 SHA-1
+  crypto: ^3.0.7
   #可写文件目录（应用文档目录，用于存储 JSON 数据库与音频文件）
   path_provider: ^2.1.4
   image_cropper: ^12.2.1
@@ -86,6 +88,19 @@ flutter:
   # app 图标资源（关于页展示；与 Android launcher 图标同图）
   assets:
     - assets/icons/
+    - assets/licenses/
+    - assets/font_previews/
+
+  fonts:
+    - family: MaShanZheng
+      fonts:
+        - asset: assets/fonts/MaShanZheng-Regular.ttf
+    - family: LongCang
+      fonts:
+        - asset: assets/fonts/LongCang-Regular.ttf
+    - family: ZCOOLKuaiLe
+      fonts:
+        - asset: assets/fonts/ZCOOLKuaiLe-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

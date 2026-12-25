@@ -5,7 +5,7 @@ import '../widgets/app_background.dart';
 
 /// "更新日志"页（v1.0 实装；v1.1 补版本）
 ///
-/// 从"设置 → 关于"进入。汇总从 v0.0 到 v1.1 的全部更新记录，最新在最前。
+/// 从"设置 → 关于"进入。汇总从 v0.0 到 v2.0.0 的全部更新记录，最新在最前。
 /// 布局与其余页面一致：页面级背景 + 透明 AppBar + ListView。
 class ChangelogPage extends StatelessWidget {
   const ChangelogPage({super.key});
@@ -25,14 +25,33 @@ class ChangelogPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                 child: Text(
-                  'FangMusic 从 v0.0 到 v1.3.0 的更新记录',
+                  'FangMusic 从 v0.0 到 v2.0.0 的更新记录',
                   style: TextStyle(color: secondary, fontSize: 12),
                 ),
               ),
               const _LogEntry(
+                version: 'v2.0.0',
+                date: '2026-12-25',
+                initiallyExpanded: true,
+                items: [
+                  '新增歌词系统：严格读取 FLF 1.0/1.1，兼容导入 LRC/SRT/VTT/ASS/TXT，歌词保存到 App 私有目录并绑定歌曲',
+                  '播放页歌词显示：当前行高亮、上下文滚动、点击歌词跳转、手动滚动后暂停跟随并恢复',
+                  '支持逐字进度与逐字放大、拼音 ruby、译文、罗马音、credit 与歌曲元信息；保留无歌词空态',
+                  '歌词设置：左/中/右对齐、播放动效、字体、字体大小、模糊度、歌词间距与主副歌词颜色',
+                  '播放页歌词区的歌名、歌手、credit 与歌曲元信息使用主歌词字体；主歌词字体缺字时优先回退副歌词字体',
+                  '主副歌词独立字体：字体区提供两排候选字体和“更多字体”，支持主副歌词统一字体开关',
+                  '字体资源：3 个内置 OFL 字体（约12.5MB，上限30MB）+ 90 个 Google Fonts 在线字体',
+                  '在线字体预存真实子集预览；首次使用后台下载并缓存，失败会恢复原字体并提示，已缓存字体隐藏云下载图标',
+                  '当前播放歌词行加宽，支持完整多行显示与拼音行高自适应，避免长句被裁剪',
+                  '播放页歌名支持停顿2秒后跑马灯滚动；放大上一首、播放/暂停、下一首按钮及触控区域',
+                  '搜索页增加圆角描边输入框；当前歌曲结果的时长与“添加下一首”使用当前高亮状态色；点击结果自动收起键盘',
+                  '说明：桌面歌词、专辑封面替换、手动打轴、歌词编辑与 FLF 写入/导出将在后续版本继续',
+                ],
+              ),
+              const _LogEntry(
                 version: 'v1.3.0',
                 date: '2026-12-21',
-                initiallyExpanded: true,
+                initiallyExpanded: false,
                 items: [
                   '新增全局双音量 HUD：右侧系统音量条 + App 音量条，显示百分比',
                   '点击 AppBar 音量按钮显示/隐藏音量条，触摸其他区域也可关闭',

@@ -48,7 +48,7 @@ class AboutPage extends StatelessWidget {
               const SizedBox(height: 4),
               Center(
                 child: Text(
-                  'v1.3.0 · 本地音乐播放器',
+                  'v2.0.0 · 本地音乐播放器',
                   style: TextStyle(color: secondary, fontSize: 13),
                 ),
               ),
@@ -70,7 +70,7 @@ class AboutPage extends StatelessWidget {
                 secondary: secondary,
               ),
               _Paragraph(
-                '界面、播放与数据存储均围绕本地曲库设计：无广告、无需联网，'
+                '界面、播放与数据存储均围绕本地曲库设计：无广告、核心功能无需联网，'
                 '导入自己的音乐即可使用。',
                 secondary: secondary,
               ),
@@ -98,6 +98,11 @@ class AboutPage extends StatelessWidget {
               _Paragraph(
                 '所有歌曲信息、歌单、收藏、权重与设置仅保存在本机，'
                 '不会上传到任何服务器，也不收集任何使用数据。',
+                secondary: secondary,
+              ),
+              _Paragraph(
+                '在线字体会从 Google Fonts 下载字体文件并缓存到本机，'
+                '不涉及用户数据上传。',
                 secondary: secondary,
               ),
               _Paragraph(
@@ -134,7 +139,7 @@ class AboutPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.history),
                 title: const Text('更新日志'),
-                subtitle: const Text('从 v0.0 到 v1.3.0 的更新记录'),
+                subtitle: const Text('从 v0.0 到 v2.0.0 的更新记录'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ChangelogPage()),
@@ -182,7 +187,7 @@ class AboutPage extends StatelessWidget {
                 onTap: () => showLicensePage(
                   context: context,
                   applicationName: 'FangMusic',
-                  applicationVersion: '1.3.0+6',
+                  applicationVersion: '2.0.0+7',
                   applicationLegalese: 'Copyright 2026 方始\n'
                       'PolyForm Noncommercial 1.0.0',
                 ),
